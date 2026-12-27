@@ -43,35 +43,45 @@ jobs:
           name: ${{ env.CACHIX_CACHE }}
           authToken: ${{ env.CACHIX_AUTH_TOKEN }}
 
-      - name: Build niri-unstable Nix package
+      - name: Build niri-unstable Nix package (all outputs)
         id: nix
         run: |
-          out="$(nix build .#niri-unstable --no-link --print-out-paths -L)"
+          all_outs="$(nix build '.#niri-unstable^*' --no-link --print-out-paths -L)"
+          out="$(nix eval .#niri-unstable.outPath --raw)"
           echo "out=$out" >> "$GITHUB_OUTPUT"
-          echo "Built: $out"
+          {
+            echo "all_outs<<EOF"
+            printf '%s\n' "$all_outs"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "Built outputs:"
+          printf '%s\n' "$all_outs"
           ls -lh "$out/bin"
 
       - name: Push to Attic binary cache (optional)
         if: ${{ env.ATTIC_TOKEN != '' && env.ATTIC_ENDPOINT != '' && env.ATTIC_CACHE != '' }}
         env:
-          OUT_PATH: ${{ steps.nix.outputs.out }}
+          ALL_OUTS: ${{ steps.nix.outputs.all_outs }}
         run: |
           nix shell nixpkgs#attic-client -c bash -c '
             set -euo pipefail
             attic login --set-default ci "$ATTIC_ENDPOINT" "$ATTIC_TOKEN"
             attic use "$ATTIC_CACHE"
-            attic push "$ATTIC_CACHE" "$OUT_PATH"
+            mapfile -t store_paths < <(printf "%s\n" "$ALL_OUTS" | sed "/^$/d")
+            attic push "$ATTIC_CACHE" "${store_paths[@]}"
           '
 
       - name: Package release and portable Nix cache
         if: ${{ github.event_name != 'pull_request' }}
         env:
           OUT_PATH: ${{ steps.nix.outputs.out }}
+          ALL_OUTS: ${{ steps.nix.outputs.all_outs }}
         run: |
           mkdir -p dist nix-cache
           tar -C "$OUT_PATH/bin" -czf "dist/${REPO_NAME}-x86_64-linux.tar.gz" .
-          printf '%s\n' "$OUT_PATH" > "dist/${REPO_NAME}-store-path.txt"
-          nix copy --no-check-sigs --to "file://$PWD/nix-cache?compression=zstd" "$OUT_PATH"
+          printf '%s\n' "$ALL_OUTS" > "dist/${REPO_NAME}-store-path.txt"
+          mapfile -t store_paths < <(sed '/^$/d' "dist/${REPO_NAME}-store-path.txt")
+          nix copy --no-check-sigs --to "file://$PWD/nix-cache?compression=zstd" "${store_paths[@]}"
           tar -C nix-cache --zstd -cf "dist/${REPO_NAME}-nix-cache-x86_64-linux.tar.zst" .
           [ -f flake.lock ] && cp flake.lock "dist/${REPO_NAME}-flake.lock"
           (cd dist && sha256sum * > SHA256SUMS)
