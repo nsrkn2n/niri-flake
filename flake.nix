@@ -87,7 +87,6 @@
           seatd,
           libinput,
           libxkbcommon,
-          libdisplay-info_0_2 ? libdisplay-info,
           libdisplay-info,
           pango,
           withDbus ? true,
@@ -100,7 +99,6 @@
           # remove param at next release after 25.11 (yes! i know that's not even the stable version provided by this flake right now. i'm Working On It™)
           replace-service-with-usr-bin,
         }:
-        assert libdisplay-info_0_2.version == "0.2.0";
         rustPlatform.buildRustPackage {
           pname = "niri";
           version = package-version src;
@@ -122,13 +120,17 @@
             libglvnd
             seatd
             libinput
-            libdisplay-info_0_2
+            libdisplay-info
             libxkbcommon
             pango
           ]
           ++ nixpkgs.lib.optional withScreencastSupport pipewire
           ++ nixpkgs.lib.optional withSystemd systemdLibs # we only need udev, really.
           ++ nixpkgs.lib.optional (!withSystemd) eudev; # drop-in replacement for systemd-udev
+
+          preCheck = ''
+            export XDG_RUNTIME_DIR="$(mktemp -d)"
+          '';
 
           checkFlags = [
             # Some tests require surfaceless OpenGL displays. The "surfaceless" part means we don't need a Wayland or Xorg server;
@@ -208,15 +210,17 @@
               mv docs/wiki $doc/share/doc/niri/wiki
             '';
 
-          postFixup =
-            if replace-service-with-usr-bin then
-              ''
-                substituteInPlace $out/lib/systemd/user/niri.service --replace-fail /usr/bin $out/bin
-              ''
+          postFixup = ''
+            serviceFile="$out/share/systemd/user/niri.service"
+            if [ ! -f "$serviceFile" ]; then
+              serviceFile="$out/lib/systemd/user/niri.service"
+            fi
+            if grep -qF '/usr/bin/niri' "$serviceFile"; then
+              substituteInPlace "$serviceFile" --replace-fail /usr/bin "$out/bin"
             else
-              ''
-                substituteInPlace $out/lib/systemd/user/niri.service --replace-fail "ExecStart=niri" "ExecStart=$out/bin/niri"
-              '';
+              substituteInPlace "$serviceFile" --replace-fail "ExecStart=niri" "ExecStart=$out/bin/niri"
+            fi
+          '';
 
           meta = {
             description = "Scrollable-tiling Wayland compositor";

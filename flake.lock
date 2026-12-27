@@ -5,13 +5,13 @@
       "locked": {
         "lastModified": 1756556321,
         "narHash": "sha256-RLD89dfjN0RVO86C/Mot0T7aduCygPGaYbog566F0Qo=",
-        "owner": "YaLTeR",
+        "owner": "nsrkn2n",
         "repo": "niri",
         "rev": "01be0e65f4eb91a9cd624ac0b76aaeab765c7294",
         "type": "github"
       },
       "original": {
-        "owner": "YaLTeR",
+        "owner": "nsrkn2n",
         "ref": "v25.08",
         "repo": "niri",
         "type": "github"
@@ -20,26 +20,27 @@
     "niri-unstable": {
       "flake": false,
       "locked": {
-        "lastModified": 1785701241,
-        "narHash": "sha256-ircVOzPWRircI39ac/tqJajr5OoJxEVrDlBb05TULEk=",
-        "owner": "YaLTeR",
+        "lastModified": 1798353391,
+        "narHash": "sha256-DQzzFvBKfxX95ltrvTAWiHyes0bj9IVceSKXdJjU+LA=",
+        "owner": "nsrkn2n",
         "repo": "niri",
-        "rev": "feb3e43f1475e0865bb89cbd1e898b34d1d2ccf6",
+        "rev": "74a1b08108ea0887dac28451869b79c64b442ece",
         "type": "github"
       },
       "original": {
-        "owner": "YaLTeR",
+        "owner": "nsrkn2n",
+        "ref": "my-features",
         "repo": "niri",
         "type": "github"
       }
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1785828668,
-        "narHash": "sha256-8fsyqeO+mJqvIzeO4xIpgJe/f7MTbbVTEC6RT6WSXNs=",
+        "lastModified": 1798271609,
+        "narHash": "sha256-RyqXT19cGiIB62mtaHsO+FqelbvC+LbF0q211xQyCxY=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "e72e4f299401a3689d4b3d5fc6496b11db7064eb",
+        "rev": "08188e72276848880a783b2a36619fe3766f3173",
         "type": "github"
       },
       "original": {
